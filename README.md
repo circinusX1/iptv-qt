@@ -1,5 +1,8 @@
 # IPTV Stream Browser (Qt C++)
 
+
+<img width="1913" height="1139" alt="image" src="https://github.com/user-attachments/assets/6cc381a7-3df1-4d42-bda1-6c4bfb4354b4" />
+
 Desktop recreation of the PHP IPTV browser.
 
 ## Features
