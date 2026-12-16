@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Cast Helper</title>
+<script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
+<script>
+window.castReady = false;
+window.castStatus = 'Initializing...';
+
+window.__onGCastApiAvailable = function(isAvailable) {
+    if (!isAvailable || !window.cast || !cast.framework) {
+        window.castStatus = 'Chromecast sender not available in this browser';
+        console.log(window.castStatus);
+        return;
+    }
+    const ctx = cast.framework.CastContext.getInstance();
+    ctx.setOptions({
+        receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+        autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+    });
+    window.castReady = true;
+    window.castStatus = 'Ready — click Cast';
+    console.log('Cast API ready');
+
+    ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, function(ev) {
+        const state = ev.sessionState;
+        if (state === cast.framework.SessionState.SESSION_ENDED ||
+            state === cast.framework.SessionState.SESSION_START_FAILED) {
+            window.castStatus = 'Disconnected';
+            if (window.qt && window.qt.castStatusChanged) {
+                window.qt.castStatusChanged('Disconnected');
+            }
+        }
+    });
+};
+
+function mimeFor(url) {
+    if (/\.m3u8(\?|$)/i.test(url)) return 'application/x-mpegurl';
+    if (/\.mpd(\?|$)/i.test(url)) return 'application/dash+xml';
+    return 'video/mp4';
+}
+
+function startCast(url, title) {
+    if (!window.castReady) {
+        console.log('Cast not ready');
+        return Promise.reject('Cast not ready');
+    }
+    const ctx = cast.framework.CastContext.getInstance();
+
+    function doLoad(session) {
+        const mediaInfo = new chrome.cast.media.MediaInfo(url, mimeFor(url));
+        mediaInfo.streamType = chrome.cast.media.StreamType.LIVE;
+        mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+        mediaInfo.metadata.title = title || 'IPTV Stream';
+        const request = new chrome.cast.media.LoadRequest(mediaInfo);
+        return session.loadMedia(request);
+    }
+
+    if (ctx.getCurrentSession()) {
+        return doLoad(ctx.getCurrentSession());
+    }
+    return ctx.requestSession().then(function() {
+        const session = ctx.getCurrentSession();
+        if (!session) throw new Error('No session');
+        return doLoad(session);
+    });
+}
+
+function stopCast() {
+    if (!window.castReady) return;
+    const session = cast.framework.CastContext.getInstance().getCurrentSession();
+    if (session) {
+        session.endSession(true);
+    }
+}
+
+function getCastStatus() {
+    return window.castStatus || 'Unknown';
+}
+</script>
+</head>
+<body style="background:#111;color:#aaa;font-family:sans-serif;padding:20px;">
+<p>Chromecast helper loaded. This page is used by the IPTV app.</p>
+</body>
+</html>

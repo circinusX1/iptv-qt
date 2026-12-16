@@ -1,0 +1,15 @@
+build/
+bin/
+*.user
+*.pro.user
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
+*.o
+*.obj
+*.exe
+# Ignore bin/ contents but keep bin/streams/
+bin/*
+!bin/streams/
+!bin/streams/**
+
